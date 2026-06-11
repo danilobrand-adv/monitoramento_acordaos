@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel Executivo de Determinações</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <style>
+    /* =========================================================
+       VARIÁVEIS E BASE
+    ========================================================= */
+    :root {
+      --azul-institucional: #0A2463;
+      --azul-medio:         #1B4F8A;
+      --azul-claro:         #2E86DE;
+      --azul-acento:        #4FC3F7;
+      --verde-sucesso:      #00897B;
+      --verde-claro:        #26A69A;
+      --amarelo-alerta:     #F9A825;
+      --vermelho-critico:   #C62828;
+      --vermelho-medio:     #E53935;
+      --cinza-fundo:        #F0F2F7;
+      --cinza-card:         #FFFFFF;
+      --cinza-borda:        #E2E8F0;
+      --cinza-texto:        #64748B;
+      --cinza-escuro:       #1E293B;
+      --sombra-card:        0 2px 12px rgba(10,36,99,0.08);
+      --sombra-hover:       0 8px 32px rgba(10,36,99,0.15);
+      --radius:             12px;
+      --radius-sm:          8px;
+      --transition:         all 0.22s cubic-bezier(.4,0,.2,1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cinza-fundo);
+      color: var(--cinza-escuro);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* =========================================================
+       HEADER / NAVBAR TOPO
+    ========================================================= */
+    .painel-header {
+      background: linear-gradient(135deg, var(--azul-institucional) 0%, var(--azul-medio) 60%, var(--azul-claro) 100%);
+      color: white;
+      padding: 0;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 4px 20px rgba(10,36,99,0.3);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-logo-wrap {
+      width: 46px; height: 46px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+
+    .header-logo-wrap i { font-size: 22px; color: var(--azul-acento); }
+
+    .header-title-block h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+
+    .header-title-block p {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-top: 2px;
+      font-weight: 400;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .meta-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 11.5px;
+    }
+
+    .meta-badge i { font-size: 13px; color: var(--azul-acento); }
+
+    .btn-exportar {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-exportar:hover {
+      background: rgba(255,255,255,0.22);
+      transform: translateY(-1px);
+    }
+
+    .btn-atualizar {
+      background: var(--azul-acento);
+      border: none;
+      color: var(--azul-institucional);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-atualizar:hover { background: #80D8F7; transform: translateY(-1px); }
+
+    /* =========================================================
+       FILTROS
+    ========================================================= */
+    .filtros-bar {
+      background: white;
+      border-bottom: 1px solid var(--cinza-borda);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filtro-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cinza-texto);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .filtro-select {
+      border: 1px solid var(--cinza-borda);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-family: inherit;
+      color: var(--cinza-escuro);
+      background: white;
+      outline: none;
+      cursor: pointer;
+      transition: var(--transition);
+      min-width: 140px;
+    }
+    .filtro-select:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(46,134,222,0.12); }
+
+    .btn-limpar-filtros {
+      background: none;
+      border: 1px solid var(--cinza-borda);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--cinza-texto);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex; align-items: center; gap: 5px;
+    }
+    .btn-limpar-filtros:hover { border-color: var(--azul-claro); color: var(--azul-claro); }
+
+    /* =========================================================
+       LAYOUT PRINCIPAL
+    ========================================================= */
+    .painel-main { padding: 24px 28px; max-width: 1600px; margin: 0 auto; }
+
+    .secao-titulo {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--cinza-borda);
+    }
+    .secao-titulo h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--azul-institucional);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .secao-titulo i { font-size: 17px; color: var(--azul-claro); }
+
+    /* =========================================================
+       CARDS KPI
+    ========================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 768px)  { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px)  { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--cinza-card);
+      border-radius: var(--radius);
+      box-shadow: var(--sombra-card);
+      padding: 18px 16px;
+      border-left: 4px solid var(--azul-claro);
+      transition: var(--transition);
+      cursor: default;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      opacity: 0.05;
+      background: currentColor;
+      transition: var(--transition);
+    }
+    .kpi-card:hover {
+      box-shadow: var(--sombra-hover);
+      transform: translateY(-3px);
+    }
+    .kpi-card:hover::after { opacity: 0.1; transform: scale(1.2); }
+
+    .kpi-card.kpi-total    { border-color: var(--azul-claro); }
+    .kpi-card.kpi-ok       { border-color: var(--verde-sucesso); }
+    .kpi-card.kpi-andamento{ border-color: var(--azul-acento); }
+    .kpi-card.kpi-nao-ini  { border-color: var(--amarelo-alerta); }
+    .kpi-card.kpi-atrasado { border-color: var(--vermelho-medio); }
+    .kpi-card.kpi-perc     { border-color: var(--verde-claro); }
+
+    .kpi-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .kpi-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+    }
+
+    .kpi-total    .kpi-icon { background: rgba(46,134,222,0.1);  color: var(--azul-claro); }
+    .kpi-ok       .kpi-icon { background: rgba(0,137,123,0.1);   color: var(--verde-sucesso); }
+    .kpi-andamento .kpi-icon { background: rgba(79,195,247,0.12); color: #0288D1; }
+    .kpi-nao-ini  .kpi-icon { background: rgba(249,168,37,0.12); color: var(--amarelo-alerta); }
+    .kpi-atrasado .kpi-icon { background: rgba(229,57,53,0.1);   color: var(--vermelho-medio); }
+    .kpi-perc     .kpi-icon { background: rgba(38,166,154,0.1);  color: var(--verde-claro); }
+
+    .kpi-valor {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .kpi-total    .kpi-valor { color: var(--azul-claro); }
+    .kpi-ok       .kpi-valor { color: var(--verde-sucesso); }
+    .kpi-andamento .kpi-valor { color: #0288D1; }
+    .kpi-nao-ini  .kpi-valor { color: var(--amarelo-alerta); }
+    .kpi-atrasado .kpi-valor { color: var(--vermelho-medio); }
+    .kpi-perc     .kpi-valor { color: var(--verde-claro); }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--cinza-texto);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* =========================================================
+       GRÁFICOS
+    ========================================================= */
+    .graficos-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 1100px) { .graficos-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 700px)  { .graficos-grid { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--cinza-card);
+      border-radius: var(--radius);
+      box-shadow: var(--sombra-card);
+      padding: 20px;
+    }
+
+    .chart-card-titulo {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--azul-institucional);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .chart-card-titulo i { color: var(--azul-claro); font-size: 15px; }
+
+    .chart-wrap { position: relative; height: 240px; }
+
+    /* =========================================================
+       SEÇÃO PRAZOS
+    ========================================================= */
+    .prazos-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 900px) { .prazos-grid { grid-template-columns: 1fr; } }
+
+    .tabela-card {
+      background: var(--cinza-card);
+      border-radius: var(--radius);
+      box-shadow: var(--sombra-card);
+      overflow: hidden;
+    }
+
+    .tabela-card-header {
+      padding: 14px 18px;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--cinza-borda);
+    }
+
+    .tabela-card-header.vermelho { background: linear-gradient(90deg, #FFEBEE, white); }
+    .tabela-card-header.amarelo  { background: linear-gradient(90deg, #FFFDE7, white); }
+
+    .tabela-card-header .titulo-tab {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tabela-card-header.vermelho .titulo-tab { color: var(--vermelho-critico); }
+    .tabela-card-header.amarelo  .titulo-tab { color: #E65100; }
+
+    .tabela-card-body { overflow-x: auto; max-height: 340px; overflow-y: auto; }
+
+    .tabela-interna {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .tabela-interna thead th {
+      background: var(--cinza-fundo);
+      padding: 10px 12px;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--cinza-texto);
+      border-bottom: 1px solid var(--cinza-borda);
+      position: sticky; top: 0;
+      z-index: 2;
+    }
+    .tabela-interna tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--cinza-borda);
+      vertical-align: middle;
+    }
+    .tabela-interna tbody tr:last-child td { border-bottom: none; }
+    .tabela-interna tbody tr:hover { background: var(--cinza-fundo); }
+
+    .badge-atraso {
+      background: #FFEBEE;
+      color: var(--vermelho-critico);
+      border-radius: 20px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'DM Mono', monospace;
+      white-space: nowrap;
+    }
+
+    .badge-proximo {
+      border-radius: 20px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'DM Mono', monospace;
+      white-space: nowrap;
+    }
+    .badge-proximo.urgente  { background: #FFF3E0; color: #E65100; }
+    .badge-proximo.normal   { background: #E8F5E9; color: var(--verde-sucesso); }
+    .badge-proximo.hoje     { background: #FCE4EC; color: var(--vermelho-medio); }
+
+    .tabela-interna .desc-cell {
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      position: relative;
+    }
+    .tabela-interna .desc-cell:hover {
+      color: var(--azul-institucional);
+      text-decoration: underline;
+    }
+    
+    .popover-ampliado {
+      max-width: 350px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--sombra-hover);
+      border: 1px solid var(--azul-claro);
+    }
+    .popover-ampliado .popover-body {
+      color: var(--cinza-escuro);
+      padding: 12px 16px;
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       RANKING
+    ========================================================= */
+    .ranking-card {
+      background: var(--cinza-card);
+      border-radius: var(--radius);
+      box-shadow: var(--sombra-card);
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .ranking-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--cinza-fundo);
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+    }
+    .ranking-item:hover { background: #EBF3FF; }
+
+    .ranking-posicao {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      font-family: 'DM Mono', monospace;
+    }
+    .pos-1 { background: #FFF8E1; color: #F9A825; border: 2px solid #F9A825; }
+    .pos-2 { background: #ECEFF1; color: #607D8B; border: 2px solid #90A4AE; }
+    .pos-3 { background: #FBE9E7; color: #BF360C; border: 2px solid #FF8A65; }
+    .pos-n { background: #EEF2FF; color: var(--azul-medio); border: 2px solid #93C5FD; }
+
+    .ranking-setor {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--cinza-escuro);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ranking-meta {
+      font-size: 11px;
+      color: var(--cinza-texto);
+      white-space: nowrap;
+    }
+
+    .ranking-barra-wrap {
+      width: 130px;
+      flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+
+    .ranking-perc-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--azul-institucional);
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .ranking-barra-bg {
+      height: 6px;
+      background: var(--cinza-borda);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .ranking-barra-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s ease;
+    }
+
+    /* =========================================================
+       TIMELINE
+    ========================================================= */
+    .timeline-card {
+      background: var(--cinza-card);
+      border-radius: var(--radius);
+      box-shadow: var(--sombra-card);
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .timeline-lista { position: relative; padding-left: 28px; margin-top: 14px; }
+
+    .timeline-lista::before {
+      content: '';
+      position: absolute;
+      left: 10px; top: 0; bottom: 0;
+      width: 2px;
+      background: var(--cinza-borda);
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: var(--cinza-fundo);
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+    }
+    .timeline-item:hover { background: #EBF3FF; }
+
+    .timeline-dot {
+      position: absolute;
+      left: -23px; top: 16px;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--azul-claro);
+      border: 2px solid white;
+      box-shadow: 0 0 0 2px var(--azul-claro);
+    }
+
+    .timeline-data {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cinza-texto);
+      margin-bottom: 4px;
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    .timeline-descricao {
+      font-size: 13px;
+      color: var(--cinza-escuro);
+      line-height: 1.5;
+    }
+
+    .timeline-link {
+      display: inline-flex; align-items: center; gap: 5px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--azul-claro);
+      font-weight: 600;
+      text-decoration: none;
+      background: rgba(46,134,222,0.07);
+      border-radius: 6px;
+      padding: 3px 8px;
+      transition: var(--transition);
+    }
+    .timeline-link:hover { background: rgba(46,134,222,0.15); }
+
+    /* =========================================================
+       RESUMO EXECUTIVO
+    ========================================================= */
+    .resumo-card {
+      background: linear-gradient(135deg, var(--azul-institucional) 0%, var(--azul-medio) 100%);
+      border-radius: var(--radius);
+      padding: 24px;
+      color: white;
+      margin-bottom: 28px;
+      box-shadow: 0 8px 32px rgba(10,36,99,0.25);
+    }
+
+    .resumo-titulo {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 7px;
+    }
+
+    .resumo-lista { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .resumo-lista li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      opacity: 0.9;
+    }
+
+    .resumo-lista li::before {
+      content: '›';
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--azul-acento);
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       LOADING OVERLAY
+    ========================================================= */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,36,99,0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      gap: 16px;
+    }
+
+    .loading-overlay.hidden { display: none; }
+
+    .loading-logo {
+      width: 64px; height: 64px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      color: var(--azul-acento);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .loading-texto {
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .loading-sub {
+      color: rgba(255,255,255,0.55);
+      font-size: 12px;
+    }
+
+    .spinner-custom {
+      width: 36px; height: 36px;
+      border: 3px solid rgba(255,255,255,0.15);
+      border-top-color: var(--azul-acento);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* =========================================================
+       TOAST / ALERTAS
+    ========================================================= */
+    .toast-area {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      z-index: 8000;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .toast-item {
+      background: var(--cinza-escuro);
+      color: white;
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      font-size: 13px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      animation: slideIn 0.3s ease;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .toast-item.erro { background: var(--vermelho-critico); }
+    .toast-item.ok   { background: var(--verde-sucesso); }
+
+    @keyframes slideIn {
+      from { transform: translateX(60px); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+
+    /* =========================================================
+       PRINT
+    ========================================================= */
+    @media print {
+      .painel-header, .filtros-bar, .btn-exportar, .btn-atualizar,
+      .loading-overlay, .toast-area { display: none !important; }
+
+      body { background: white; font-size: 11px; }
+      .painel-main { padding: 10px; }
+
+      .kpi-card, .chart-card, .tabela-card, .ranking-card,
+      .timeline-card, .resumo-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
+      }
+
+      .graficos-grid { grid-template-columns: 1fr 1fr; }
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* =========================================================
+       RESPONSIVO EXTRA E UTILITÁRIOS
+    ========================================================= */
+    @media (max-width: 600px) {
+      .painel-main   { padding: 16px; }
+      .header-inner  { padding: 12px 16px; }
+      .filtros-bar   { padding: 10px 16px; }
+      .header-meta   { display: none; }
+    }
+
+    .text-muted-sm { font-size: 11px; color: var(--cinza-texto); }
+    .fw-mono { font-family: 'DM Mono', monospace; }
+    .secao-wrap { margin-bottom: 28px; }
+
+    .badge-tipo {
+      display: inline-block;
+      background: #EEF2FF;
+      color: var(--azul-medio);
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tabela-vazia {
+      text-align: center;
+      padding: 24px;
+      color: var(--cinza-texto);
+      font-size: 13px;
+    }
+    .tabela-vazia i { display: block; font-size: 28px; margin-bottom: 8px; opacity: 0.4; }
+
+/* =========================================================
+       EFEITO HOVER NOS ITENS DO POPOVER
+    ========================================================= */
+    .popover-item-wrap {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border-bottom: 1px solid var(--cinza-borda);
+      transition: var(--transition);
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    
+    .popover-item-wrap:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    
+    .popover-item-wrap:hover {
+      background-color: #EEF2FF; /* Azul bem clarinho */
+      border-color: transparent;
+      transform: translateX(3px); /* Dá um leve empurrãozinho para a direita */
+    }
+
+
+
+
+
+
+
+
+
+  </style>
+</head>
+
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo"><i class="bi bi-bar-chart-line-fill"></i></div>
+  <div class="spinner-custom"></div>
+  <div class="loading-texto">Carregando dados…</div>
+  <div class="loading-sub">Consultando a base de determinações</div>
+</div>
+
+<header class="painel-header">
+  <div class="header-inner">
+    <div class="header-brand">
+      <div class="header-logo-wrap">
+        <i class="bi bi-bar-chart-line-fill"></i>
+      </div>
+      <div class="header-title-block">
+        <h1>Painel Executivo de Monitoramento de Determinações</h1>
+        <p>Acompanhamento das determinações constantes dos Acórdãos e Decisões</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="meta-badge" id="badgeAtualizacao">
+        <i class="bi bi-clock"></i>
+        <span id="txtUltimaAtualizacao">—</span>
+      </div>
+      <div class="meta-badge">
+        <i class="bi bi-database"></i>
+        <span id="txtTotalRegistros">—</span> registros
+      </div>
+      <button class="btn-atualizar" onclick="carregarDados()">
+        <i class="bi bi-arrow-clockwise"></i> Atualizar
+      </button>
+      <button class="btn-exportar" onclick="exportarRelatorio()">
+        <i class="bi bi-printer"></i> Exportar
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="filtros-bar" id="filtrosBar">
+  <span class="filtro-label"><i class="bi bi-funnel"></i> Filtros:</span>
+
+  <select class="filtro-select" id="filtroStatus" onchange="aplicarFiltros()">
+    <option value="">Todos os Status</option>
+    <option value="Concluído">Concluído</option>
+    <option value="Em Andamento">Em Andamento</option>
+    <option value="Não Iniciado">Não Iniciado</option>
+  </select>
+
+  <select class="filtro-select" id="filtroSetor" onchange="aplicarFiltros()">
+    <option value="">Todos os Setores</option>
+  </select>
+
+  <select class="filtro-select" id="filtroTipo" onchange="aplicarFiltros()">
+    <option value="">Todos os Tipos</option>
+  </select>
+
+  <button class="btn-limpar-filtros" onclick="limparFiltros()">
+    <i class="bi bi-x-circle"></i> Limpar
+  </button>
+</div>
+
+<main class="painel-main" id="painelMain">
+
+  <section class="secao-wrap">
+    <div class="secao-titulo">
+      <i class="bi bi-speedometer2"></i>
+      <h2>Indicadores Executivos</h2>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-total">
+        <div class="kpi-header"><span class="kpi-icon"><i class="bi bi-list-check"></i></span></div>
+        <div class="kpi-valor" id="kpiTotal">—</div>
+        <div class="kpi-label">Total de Determinações</div>
+      </div>
+
+      <div class="kpi-card kpi-ok" id="cardConcluidas" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Carregando...">
+        <div class="kpi-header"><span class="kpi-icon"><i class="bi bi-check-circle-fill"></i></span></div>
+        <div class="kpi-valor" id="kpiConcluidas">—</div>
+        <div class="kpi-label">Concluídas</div>
+      </div>
+
+      <div class="kpi-card kpi-andamento" id="cardAndamento" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Carregando...">
+        <div class="kpi-header"><span class="kpi-icon"><i class="bi bi-arrow-repeat"></i></span></div>
+        <div class="kpi-valor" id="kpiAndamento">—</div>
+        <div class="kpi-label">Em Andamento</div>
+      </div>
+
+      <div class="kpi-card kpi-nao-ini" id="cardNaoIniciado" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Carregando...">
+        <div class="kpi-header"><span class="kpi-icon"><i class="bi bi-hourglass"></i></span></div>
+        <div class="kpi-valor" id="kpiNaoIniciado">—</div>
+        <div class="kpi-label">Não Iniciadas</div>
+      </div>
+
+      <div class="kpi-card kpi-atrasado" id="cardAtrasadas" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-content="Carregando...">
+        <div class="kpi-header"><span class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></span></div>
+        <div class="kpi-valor" id="kpiAtrasadas">—</div>
+        <div class="kpi-label">Atrasadas</div>
+      </div>
+
+      <div class="kpi-card kpi-perc">
+        <div class="kpi-header"><span class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></span></div>
+        <div class="kpi-valor" id="kpiPercentual">—</div>
+        <div class="kpi-label">% Cumprimento</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao-wrap">
+    <div class="secao-titulo">
+      <i class="bi bi-pie-chart-fill"></i>
+      <h2>Análise Gráfica</h2>
+    </div>
+
+    <div class="graficos-grid">
+      <div class="chart-card">
+        <div class="chart-card-titulo">
+          <i class="bi bi-pie-chart"></i> Distribuição por Status
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chartDoughnut"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-titulo">
+          <i class="bi bi-bar-chart"></i> Determinações por Setor
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chartBarSetor"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-titulo">
+          <i class="bi bi-bar-chart-steps"></i> Cumprimento por Setor (%)
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chartHorizontal"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao-wrap">
+    <div class="secao-titulo">
+      <i class="bi bi-calendar-x"></i>
+      <h2>Análise de Prazos</h2>
+    </div>
+
+    <div class="prazos-grid">
+      <div class="tabela-card">
+        <div class="tabela-card-header vermelho">
+          <i class="bi bi-exclamation-octagon-fill" style="color:var(--vermelho-critico)"></i>
+          <span class="titulo-tab">Determinações Vencidas</span>
+          <span class="ms-auto text-muted-sm" id="contVencidas">—</span>
+        </div>
+        <div class="tabela-card-body">
+          <table class="tabela-interna">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+                <th>Setor</th>
+                <th>Atraso</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyVencidas">
+              <tr><td colspan="5" class="tabela-vazia"><i class="bi bi-check-circle"></i>Sem vencimentos em atraso</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tabela-card">
+        <div class="tabela-card-header amarelo">
+          <i class="bi bi-alarm-fill" style="color:#E65100"></i>
+          <span class="titulo-tab">Próximos Vencimentos</span>
+          <span class="ms-auto text-muted-sm" id="contProximos">—</span>
+        </div>
+        <div class="tabela-card-body">
+          <table class="tabela-interna">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+                <th>Setor</th>
+                <th>Restam</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyProximos">
+              <tr><td colspan="5" class="tabela-vazia"><i class="bi bi-calendar2-check"></i>Sem vencimentos próximos</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao-wrap">
+    <div class="secao-titulo">
+      <i class="bi bi-trophy-fill"></i>
+      <h2>Ranking de Setores por Cumprimento</h2>
+    </div>
+
+    <div class="ranking-card">
+      <div class="ranking-lista" id="rankingLista">
+        <div class="tabela-vazia"><i class="bi bi-hourglass-split"></i>Carregando ranking…</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao-wrap">
+    <div class="secao-titulo">
+      <i class="bi bi-clock-history"></i>
+      <h2>Timeline de Ações Recentes</h2>
+    </div>
+
+    <div class="timeline-card">
+      <div class="timeline-lista" id="timelineLista">
+        <div class="tabela-vazia"><i class="bi bi-hourglass-split"></i>Carregando timeline…</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao-wrap">
+    <div class="resumo-card">
+      <div class="resumo-titulo">
+        <i class="bi bi-file-text"></i> Resumo Executivo
+      </div>
+      <ul class="resumo-lista" id="resumoLista">
+        <li>Carregando resumo executivo…</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal fade" id="modalDetalhes" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header" style="background: var(--cinza-fundo);">
+        <h5 class="modal-title fw-bold" id="modalDetalhesTitle" style="color: var(--azul-institucional);">Detalhes da Determinação</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="modalDetalhesBody">
+        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-area" id="toastArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ============================================================
+   ESTADO GLOBAL & CONFIGURAÇÕES CSV
+============================================================ */
+let dadosGlobais   = null; 
+let instanciasChart = {}; 
+
+const urlCadastro = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRIedDzjswEJmJU3fI-J4QuqRPJoIx7pjvEu9RjbVBu3qMdnalpqiH1aPUxPnZmKcoC1221gAIyzDJ0/pub?gid=0&single=true&output=csv';
+const urlAcoes = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRIedDzjswEJmJU3fI-J4QuqRPJoIx7pjvEu9RjbVBu3qMdnalpqiH1aPUxPnZmKcoC1221gAIyzDJ0/pub?gid=411314538&single=true&output=csv';
+
+/* ============================================================
+   INICIALIZAÇÃO
+============================================================ */
+window.onload = function () {
+  carregarDados();
+};
+
+/* ============================================================
+   FUNÇÃO AUXILIAR DE FETCH PARA O PAPAPARSE
+============================================================ */
+function fetchCSV(url) {
+  return new Promise((resolve, reject) => {
+    Papa.parse(url, {
+      download: true,
+      header: true, 
+      skipEmptyLines: true,
+      complete: function(results) {
+        resolve(results.data);
+      },
+      error: function(err) {
+        reject(err);
+      }
+    });
+  });
+}
+
+/* ============================================================
+   CARREGAR DADOS DO SERVIDOR (SUBSTITUINDO O GOOGLE.SCRIPT.RUN)
+============================================================ */
+function carregarDados() {
+  mostrarLoading(true);
+
+  Promise.all([fetchCSV(urlCadastro), fetchCSV(urlAcoes)])
+    .then(([dadosCadastro, dadosAcoes]) => {
+      const payload = processarDadosGSheets(dadosCadastro, dadosAcoes);
+      onDadosCarregados(payload);
+    })
+    .catch(erro => {
+      onErroCarregamento(erro);
+    });
+}
+
+/* ============================================================
+   "MOTOR DE REGRAS" (Mapeado e À Prova de Falhas com Modal)
+============================================================ */
+function processarDadosGSheets(cadastro, acoes) {
+  try {
+    let setoresSet = new Set();
+    let tiposSet = new Set();
+    let determinacoes = [];
+    let timeline = [];
+
+    const dataAtual = new Date();
+    dataAtual.setHours(0,0,0,0);
+    
+    // Função ninja para blindar o código contra erros de digitação nos cabeçalhos
+    const limparChaves = (obj) => {
+      let novo = {};
+      for (let k in obj) {
+        let limpo = k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+        novo[limpo] = obj[k];
+      }
+      return novo;
+    };
+
+    // Prepara todas as ações limpas de uma vez, filtrando linhas em branco
+    let acoesValidas = acoes.filter(a => Object.values(a).join('').trim() !== '');
+    let acoesLimpas = acoesValidas.map(a => limparChaves(a));
+
+    // 1. Loop nas Determinações (Aba Cadastro)
+    cadastro.forEach(item => {
+      let itemLimpo = limparChaves(item);
+      
+      // Ignora as "linhas fantasmas"
+      if(Object.values(itemLimpo).join('').trim() === '') return;
+
+      let id = itemLimpo['id'] ? String(itemLimpo['id']).trim() : ''; 
+      let descricao = itemLimpo['descricao'] || '';
+      let setor = itemLimpo['setorresponsavel'] || 'Não Informado';
+      let tipo = itemLimpo['tipo'] || 'Outros';
+      let dataFimStr = itemLimpo['datafim'] || itemLimpo['prazo'] || '';
+      let statusOriginal = itemLimpo['status'] ? String(itemLimpo['status']).trim() : '';
+
+      if(id) {
+        setoresSet.add(setor);
+        tiposSet.add(tipo);
+
+        let statusFinal = statusOriginal || 'Não Iniciado';
+
+        let diasRestantes = null;
+        if(dataFimStr && dataFimStr.includes('/')) {
+          let partes = dataFimStr.split('/');
+          let dataPrazo = new Date(partes[2], partes[1]-1, partes[0]); 
+          dataPrazo.setHours(0,0,0,0);
+          
+          let diferencaTempo = dataPrazo.getTime() - dataAtual.getTime();
+          diasRestantes = Math.ceil(diferencaTempo / (1000 * 3600 * 24));
+        }
+
+        // NOVIDADE: Busca e guarda todas as ações ligadas a esta determinação para o Modal
+        let historicoDestaDet = acoesLimpas.filter(a => String(a['idacordao']).trim() === id).map(a => {
+          let dataCompleta = a['datadaacao'] || '—';
+          return {
+            data: dataCompleta.includes(' ') ? dataCompleta.split(' ')[0] : dataCompleta,
+            desc: a['descricao'] || 'Ação registrada',
+            link: a['linkdoarquivo'] || ''
+          };
+        });
+
+        determinacoes.push({
+          id: id,
+          descricao: descricao,
+          status: statusFinal,
+          setor: setor,
+          tipo: tipo,
+          diasRestantes: diasRestantes,
+          idAcordao: 'Det. ' + id,
+          historico: historicoDestaDet // Array com as ações guardado aqui
+        });
+      }
+    });
+
+    // 2. Monta a Timeline usando a Aba Ações (Apenas os 15 mais recentes)
+    let acoesRevertidas = [...acoesLimpas].reverse().slice(0, 15);
+    acoesRevertidas.forEach(acaoLimpa => {
+      let idCad = acaoLimpa['idacordao'] ? String(acaoLimpa['idacordao']).trim() : '';
+      let dataAcaoCompleta = acaoLimpa['datadaacao'] || '—';
+      let descricaoAcao = acaoLimpa['descricao'] || 'Ação registrada';
+      let linkArquivo = acaoLimpa['linkdoarquivo'] || '';
+
+      // Separa a data da hora
+      let dataAcaoLimpa = dataAcaoCompleta.includes(' ') ? dataAcaoCompleta.split(' ')[0] : dataAcaoCompleta;
+
+      if(idCad && descricaoAcao) {
+        timeline.push({
+          data: dataAcaoLimpa,
+          idAcordao: 'Det. ' + idCad, 
+          descricao: descricaoAcao,
+          link: linkArquivo
+        });
+      }
+    });
+
+    // 3. Monta o Resumo Executivo
+    let concluidas = determinacoes.filter(d => d.status === 'Concluído').length;
+    let pendentes = determinacoes.length - concluidas;
+    let resumo = [
+      `Monitorando ${determinacoes.length} determinações constantes no Acórdão do TCE.`,
+      `O índice geral de cumprimento das determinações é de ${Math.round((concluidas/determinacoes.length)*100 || 0)}%.`,
+      `${pendentes} determinações pendentes requerem acompanhamento junto às secretarias.`
+    ];
+
+    return {
+      sucesso: true,
+      ultimaAtualizacao: dataAtual.toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}),
+      totalRegistros: determinacoes.length,
+      setores: Array.from(setoresSet).sort(),
+      tipos: Array.from(tiposSet).sort(),
+      determinacoes: determinacoes,
+      timeline: timeline,
+      resumo: resumo
+    };
+
+  } catch (e) {
+    console.error("Erro no processamento:", e);
+    return { sucesso: false, erro: e.message };
+  }
+}
+
+function onDadosCarregados(payload) {
+  mostrarLoading(false);
+
+  if (!payload || !payload.sucesso) {
+    mostrarToast('Erro ao processar planilhas: ' + (payload ? payload.erro : 'resposta inválida'), 'erro');
+    return;
+  }
+
+  dadosGlobais = payload;
+  renderizarTudo(payload);
+  mostrarToast('Painel atualizado via Google Sheets!', 'ok');
+}
+
+function onErroCarregamento(err) {
+  mostrarLoading(false);
+  mostrarToast('Falha na comunicação: Verifique as URLs públicas. ' + err, 'erro');
+}
+
+/* ============================================================
+   RENDERIZAÇÃO PRINCIPAL E DEMAIS FUNÇÕES
+============================================================ */
+function renderizarTudo(dados) {
+  atualizarCabecalho(dados);
+  popularFiltros(dados);
+  aplicarFiltros(); 
+  renderizarTimeline(dados.timeline);
+  renderizarResumo(dados.resumo);
+}
+
+function atualizarCabecalho(dados) {
+  document.getElementById('txtUltimaAtualizacao').textContent = dados.ultimaAtualizacao || '—';
+  document.getElementById('txtTotalRegistros').textContent = dados.totalRegistros || 0;
+}
+
+function popularFiltros(dados) {
+  const selSetor = document.getElementById('filtroSetor');
+  const selTipo  = document.getElementById('filtroTipo');
+
+  while (selSetor.options.length > 1) selSetor.remove(1);
+  while (selTipo.options.length  > 1) selTipo.remove(1);
+
+  (dados.setores || []).forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    selSetor.appendChild(o);
+  });
+
+  (dados.tipos || []).forEach(t => {
+    if (!t) return;
+    const o = document.createElement('option');
+    o.value = t; o.textContent = t;
+    selTipo.appendChild(o);
+  });
+}
+
+function aplicarFiltros() {
+  if (!dadosGlobais) return;
+
+  const fStatus = document.getElementById('filtroStatus').value;
+  const fSetor  = document.getElementById('filtroSetor').value;
+  const fTipo   = document.getElementById('filtroTipo').value;
+
+  const filtradas = dadosGlobais.determinacoes.filter(d => {
+    if (fStatus && d.status !== fStatus) return false;
+    if (fSetor  && d.setor  !== fSetor)  return false;
+    if (fTipo   && d.tipo   !== fTipo)   return false;
+    return true;
+  });
+
+  const arrConcluidas = filtradas.filter(d => d.status === 'Concluído');
+  const arrAndamento  = filtradas.filter(d => d.status === 'Em Andamento');
+  const arrNaoIniciado= filtradas.filter(d => d.status === 'Não Iniciado');
+  const arrAtrasadas  = filtradas.filter(d => d.diasRestantes !== null && d.diasRestantes !== undefined && d.diasRestantes < 0 && d.status !== 'Concluído');
+
+  const total = filtradas.length;
+  const percentual = total > 0 ? Math.round((arrConcluidas.length / total) * 100) : 0;
+
+  renderizarKPIs({
+    total: total,
+    percentual: percentual,
+    arrConcluidas: arrConcluidas,
+    arrAndamento: arrAndamento,
+    arrNaoIniciado: arrNaoIniciado,
+    arrAtrasadas: arrAtrasadas
+  });
+
+  const graficosRec = recalcularGraficos(filtradas);
+  renderizarGraficos(graficosRec);
+
+  const vencidas  = arrAtrasadas.sort((a,b)=>a.diasRestantes - b.diasRestantes).map(d => ({ ...d, diasAtraso: Math.abs(d.diasRestantes) }));
+  const proximos = filtradas.filter(d => d.diasRestantes !== null && d.diasRestantes !== undefined && d.diasRestantes >= 0 && d.status !== 'Concluído')
+                            .sort((a,b)=>a.diasRestantes - b.diasRestantes).slice(0, 20);
+
+  renderizarTabelaVencidas(vencidas);
+  renderizarTabelaProximos(proximos);
+
+  const rankingRec = recalcularRanking(filtradas);
+  renderizarRanking(rankingRec);
+  
+  inicializarPopovers();
+}
+
+function recalcularGraficos(det) {
+  const statusCount = { 'Concluído': 0, 'Em Andamento': 0, 'Não Iniciado': 0 };
+  det.forEach(d => {
+    if (statusCount[d.status] !== undefined) statusCount[d.status]++;
+    else statusCount['Não Iniciado']++;
+  });
+
+  const setorMap = {};
+  det.forEach(d => {
+    const s = d.setor || 'Não informado';
+    setorMap[s] = (setorMap[s] || 0) + 1;
+  });
+  const setoresOrd = Object.entries(setorMap).sort((a,b)=>b[1]-a[1]).slice(0,12);
+
+  const rank = recalcularRanking(det).slice(0,12);
+
+  return {
+    doughnut: {
+      labels: ['Concluído', 'Em Andamento', 'Não Iniciado'],
+      data  : [statusCount['Concluído'], statusCount['Em Andamento'], statusCount['Não Iniciado']]
+    },
+    barSetor: {
+      labels: setoresOrd.map(e=>e[0]),
+      data  : setoresOrd.map(e=>e[1])
+    },
+    horizontalSetor: {
+      labels: rank.map(r=>r.setor),
+      data  : rank.map(r=>r.percentual)
+    }
+  };
+}
+
+function recalcularRanking(det) {
+  const mapa = {};
+  det.forEach(d => {
+    const s = d.setor || 'Não informado';
+    if (!mapa[s]) mapa[s] = { total:0, concluidas:0 };
+    mapa[s].total++;
+    if (d.status === 'Concluído') mapa[s].concluidas++;
+  });
+  const lista = Object.keys(mapa).map(setor => ({
+    setor,
+    total     : mapa[setor].total,
+    concluidas: mapa[setor].concluidas,
+    percentual: mapa[setor].total > 0 ? Math.round((mapa[setor].concluidas / mapa[setor].total)*100) : 0
+  }));
+  lista.sort((a,b)=>b.percentual-a.percentual || b.total-a.total);
+  lista.forEach((item,idx)=>{ item.posicao = idx+1; });
+  return lista;
+}
+
+function limparFiltros() {
+  document.getElementById('filtroStatus').value = '';
+  document.getElementById('filtroSetor').value  = '';
+  document.getElementById('filtroTipo').value   = '';
+  if (dadosGlobais) aplicarFiltros();
+}
+
+function renderizarKPIs(ind) {
+  animarNumero('kpiTotal',      ind.total);
+  animarNumero('kpiConcluidas', ind.arrConcluidas.length);
+  animarNumero('kpiAndamento',  ind.arrAndamento.length);
+  animarNumero('kpiNaoIniciado',ind.arrNaoIniciado.length);
+  animarNumero('kpiAtrasadas',  ind.arrAtrasadas.length);
+  document.getElementById('kpiPercentual').textContent = ind.percentual + '%';
+
+  document.getElementById('cardConcluidas').setAttribute('data-bs-content', gerarListaHTML(ind.arrConcluidas));
+  document.getElementById('cardAndamento').setAttribute('data-bs-content', gerarListaHTML(ind.arrAndamento));
+  document.getElementById('cardNaoIniciado').setAttribute('data-bs-content', gerarListaHTML(ind.arrNaoIniciado));
+  document.getElementById('cardAtrasadas').setAttribute('data-bs-content', gerarListaHTML(ind.arrAtrasadas));
+}
+
+/* ============================================================
+   GERA A LISTA CLICÁVEL NOS POPOVERS DOS CARDS (MODAL LINK)
+============================================================ */
+function gerarListaHTML(array) {
+  if (!array || array.length === 0) return "<div class='text-muted' style='font-size:12px; padding: 8px;'>Nenhum item nesta categoria.</div>";
+  
+  let html = "<ul style='padding-left: 0; list-style: none; margin-bottom: 0; font-size: 12px;'>";
+  let limite = Math.min(array.length, 10); 
+  
+  for(let i = 0; i < limite; i++) {
+    let id = escHtml(array[i].id);
+    let setor = escHtml(array[i].setor) || 'Sem setor';
+    
+    // Agora a <li> inteira tem a classe do efeito visual e recebe o clique
+    html += `
+      <li class='popover-item-wrap' onclick="abrirModalDetalhes('${id}')">
+        <a href="javascript:void(0)" class="text-decoration-none" style="color: var(--azul-claro); font-weight: 700; font-size: 13px;">
+          <i class="bi bi-box-arrow-up-right"></i> Determinação ${id}
+        </a><br>
+        <span class='text-muted' style="pointer-events: none;">${setor}</span>
+      </li>`;
+  }
+  
+  if(array.length > 10) {
+    html += `<li class='mt-2 text-primary text-center' style='padding: 4px;'><i>+ ${array.length - 10} item(s) oculto(s)...</i></li>`;
+  }
+  
+  html += "</ul>";
+  return html;
+}
+
+/* ============================================================
+   FUNÇÃO QUE MONTA E ABRE O MODAL COM O HISTÓRICO
+============================================================ */
+/* ============================================================
+   FUNÇÃO QUE MONTA E ABRE O MODAL COM O HISTÓRICO
+============================================================ */
+function abrirModalDetalhes(idDet) {
+  // 1. FECHA A CAIXINHA (POPOVER) IMEDIATAMENTE APÓS O CLIQUE
+  document.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => {
+    const instance = bootstrap.Popover.getInstance(el);
+    if (instance) instance.hide();
+  });
+
+  const det = dadosGlobais.determinacoes.find(d => d.id === String(idDet));
+  if(!det) return;
+
+  let corStatus = det.status === 'Concluído' ? 'bg-success' : (det.status === 'Em Andamento' ? 'bg-primary' : 'bg-warning text-dark');
+
+  let html = `
+    <div class="mb-3">
+      <span class="badge bg-secondary me-2"><i class="bi bi-building"></i> ${escHtml(det.setor)}</span>
+      <span class="badge ${corStatus}"><i class="bi bi-activity"></i> ${escHtml(det.status)}</span>
+    </div>
+    <h6 class="fw-bold text-muted text-uppercase" style="font-size: 11px;">O que foi determinado:</h6>
+    <p class="p-3 bg-light border rounded" style="font-size: 14px;">${escHtml(det.descricao)}</p>
+    
+    <hr class="my-4">
+    <h6 class="fw-bold text-muted text-uppercase mb-3" style="font-size: 11px;">Histórico de Ações Registradas (${det.historico.length}):</h6>
+  `;
+
+  if(det.historico.length === 0) {
+    html += `<div class="alert alert-secondary text-center" style="font-size: 13px;">Nenhuma ação registrada para esta determinação até o momento.</div>`;
+  } else {
+    html += `<div class="list-group">`;
+    det.historico.forEach(h => {
+      let btnLink = h.link ? `<a href="${h.link}" target="_blank" class="btn btn-sm mt-2" style="background: rgba(46,134,222,0.1); color: var(--azul-claro); font-weight: 600;"><i class="bi bi-paperclip"></i> Visualizar Anexo</a>` : '';
+      
+      html += `
+        <div class="list-group-item list-group-item-action">
+          <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+            <span class="badge bg-light text-dark border"><i class="bi bi-calendar-event"></i> ${h.data}</span>
+          </div>
+          <p class="mb-1" style="font-size: 13px;">${escHtml(h.desc)}</p>
+          ${btnLink}
+        </div>
+      `;
+    });
+    html += `</div>`;
+  }
+
+  document.getElementById('modalDetalhesTitle').innerText = 'Determinação N° ' + det.id;
+  document.getElementById('modalDetalhesBody').innerHTML = html;
+  
+  // 2. ABRE O MODAL DO JEITO CERTO (Reaproveita a instância para não empilhar fundos escuros)
+  const modalEl = document.getElementById('modalDetalhes');
+  const modalObj = bootstrap.Modal.getOrCreateInstance(modalEl);
+  modalObj.show();
+}
+
+function animarNumero(id, valorFinal) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const dur = 600; 
+  const inicio = performance.now();
+  const valInicio = parseInt(el.textContent) || 0;
+  function passo(ts) {
+    const prog = Math.min((ts - inicio) / dur, 1);
+    const ease = 1 - Math.pow(1 - prog, 3);
+    el.textContent = Math.round(valInicio + (valorFinal - valInicio) * ease);
+    if (prog < 1) requestAnimationFrame(passo);
+  }
+  requestAnimationFrame(passo);
+}
+
+function destruirChart(id) {
+  if (instanciasChart[id]) {
+    instanciasChart[id].destroy();
+    delete instanciasChart[id];
+  }
+}
+
+function renderizarGraficos(graficos) {
+  renderizarDoughnut(graficos.doughnut);
+  renderizarBarSetor(graficos.barSetor);
+  renderizarHorizontal(graficos.horizontalSetor);
+}
+
+function renderizarDoughnut(dados) {
+  destruirChart('chartDoughnut');
+  const ctx = document.getElementById('chartDoughnut').getContext('2d');
+  instanciasChart['chartDoughnut'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels  : dados.labels,
+      datasets: [{
+        data           : dados.data,
+        backgroundColor: ['#00897B','#0288D1','#F9A825'],
+        borderColor    : ['#fff','#fff','#fff'],
+        borderWidth    : 3,
+        hoverOffset    : 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels  : { padding: 14, font: { size: 11, family: 'DM Sans' }, color: '#1E293B' }
+        },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.parsed } }
+      }
+    }
+  });
+}
+
+function renderizarBarSetor(dados) {
+  destruirChart('chartBarSetor');
+  const ctx = document.getElementById('chartBarSetor').getContext('2d');
+
+  const cores = dados.labels.map((_, i) => {
+    const paleta = ['#1B4F8A','#2E86DE','#4FC3F7','#00897B','#26A69A','#F9A825','#E53935','#8E24AA','#F57C00','#546E7A','#2E7D32','#AD1457'];
+    return paleta[i % paleta.length];
+  });
+
+  instanciasChart['chartBarSetor'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels  : dados.labels,
+      datasets: [{
+        label          : 'Determinações',
+        data           : dados.data,
+        backgroundColor: cores,
+        borderRadius   : 6,
+        borderSkipped  : false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' determinação(ões)' } }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 10, family: 'DM Sans' }, color: '#64748B', maxRotation: 30 }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: '#F0F2F7' },
+          ticks: { font: { size: 11, family: 'DM Sans' }, stepSize: 1 }
+        }
+      }
+    }
+  });
+}
+
+function renderizarHorizontal(dados) {
+  destruirChart('chartHorizontal');
+  const ctx = document.getElementById('chartHorizontal').getContext('2d');
+
+  const cores = dados.data.map(v => v >= 80 ? '#00897B' : v >= 50 ? '#0288D1' : '#E53935');
+
+  instanciasChart['chartHorizontal'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels  : dados.labels,
+      datasets: [{
+        label          : '% Cumprimento',
+        data           : dados.data,
+        backgroundColor: cores,
+        borderRadius   : 6
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.x + '%' } }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          max: 100,
+          grid: { color: '#F0F2F7' },
+          ticks: { font: { size: 11, family: 'DM Sans' }, callback: v => v + '%' }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { size: 10, family: 'DM Sans' }, color: '#64748B' }
+        }
+      }
+    }
+  });
+}
+
+function renderizarTabelaVencidas(lista) {
+  const tbody = document.getElementById('tbodyVencidas');
+  const cont  = document.getElementById('contVencidas');
+  cont.textContent = lista.length + ' item(s)';
+
+  if (!lista || lista.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="tabela-vazia"><i class="bi bi-check-circle"></i>Nenhuma determinação vencida</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = lista.map(d => `
+    <tr>
+      <td class="fw-mono fw-bold" style="font-size:12px">${escHtml(d.id)}</td>
+      <td><span class="badge-tipo">${escHtml(d.tipo)}</span></td>
+      <td class="desc-cell" data-bs-toggle="popover" data-bs-content="${escHtml(d.descricao)}">${escHtml(d.descricao)}</td>
+      <td style="font-size:12px">${escHtml(d.setor)}</td>
+      <td><span class="badge-atraso"><i class="bi bi-clock"></i> ${d.diasAtraso}d</span></td>
+    </tr>`).join('');
+}
+
+function renderizarTabelaProximos(lista) {
+  const tbody = document.getElementById('tbodyProximos');
+  const cont  = document.getElementById('contProximos');
+  cont.textContent = lista.length + ' item(s)';
+
+  if (!lista || lista.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="tabela-vazia"><i class="bi bi-calendar2-check"></i>Sem vencimentos próximos</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = lista.map(d => {
+    let cls, label;
+    if (d.diasRestantes === 0) {
+      cls = 'hoje'; label = 'Hoje!';
+    } else if (d.diasRestantes <= 30) {
+      cls = 'urgente'; label = d.diasRestantes + 'd';
+    } else {
+      cls = 'normal'; label = d.diasRestantes + 'd';
+    }
+    return `
+    <tr>
+      <td class="fw-mono fw-bold" style="font-size:12px">${escHtml(d.id)}</td>
+      <td><span class="badge-tipo">${escHtml(d.tipo)}</span></td>
+      <td class="desc-cell" data-bs-toggle="popover" data-bs-content="${escHtml(d.descricao)}">${escHtml(d.descricao)}</td>
+      <td style="font-size:12px">${escHtml(d.setor)}</td>
+      <td><span class="badge-proximo ${cls}"><i class="bi bi-alarm"></i> ${label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   CONFIGURA O POPOVER PARA PERMITIR CLIQUES NOS LINKS
+============================================================ */
+function inicializarPopovers() {
+  document.querySelectorAll('.popover').forEach(p => p.remove());
+  const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+  
+  popoverTriggerList.forEach(function (el) {
+    const existingInstance = bootstrap.Popover.getInstance(el);
+    if (existingInstance) existingInstance.dispose();
+    
+    const popover = new bootstrap.Popover(el, {
+      container: 'body',
+      customClass: 'popover-ampliado',
+      animation: true,
+      html: true,
+      sanitize: false, 
+      trigger: 'manual' 
+    });
+
+    let hideTimeout;
+
+    // Mouse entra no botão/card
+    el.addEventListener('mouseenter', function () {
+      clearTimeout(hideTimeout);
+      popover.show();
+    });
+
+    // Mouse sai do botão/card
+    el.addEventListener('mouseleave', function () {
+      hideTimeout = setTimeout(() => {
+         popover.hide();
+      }, 400); // Tempo de tolerância um pouco maior (400ms)
+    });
+
+    // O pulo do gato: Espera o popover terminar de abrir para grudar nele
+    el.addEventListener('shown.bs.popover', function () {
+      // Pega EXATAMENTE o ID da caixinha que o Bootstrap gerou agora
+      const popoverId = el.getAttribute('aria-describedby');
+      if (popoverId) {
+        const popoverElement = document.getElementById(popoverId);
+        if (popoverElement) {
+           // Se o mouse entrar na caixinha, cancela o fechamento!
+           popoverElement.addEventListener('mouseenter', function() {
+              clearTimeout(hideTimeout);
+           });
+           
+           // Se o mouse sair da caixinha, inicia a contagem para fechar
+           popoverElement.addEventListener('mouseleave', function() {
+              hideTimeout = setTimeout(() => {
+                 popover.hide();
+              }, 400);
+           });
+        }
+      }
+    });
+  });
+}
+
+function renderizarRanking(lista) {
+  const el = document.getElementById('rankingLista');
+
+  if (!lista || lista.length === 0) {
+    el.innerHTML = '<div class="tabela-vazia"><i class="bi bi-trophy"></i>Nenhum dado para ranking</div>';
+    return;
+  }
+
+  el.innerHTML = lista.map(item => {
+    let clsPos = 'pos-n';
+    if (item.posicao === 1) clsPos = 'pos-1';
+    else if (item.posicao === 2) clsPos = 'pos-2';
+    else if (item.posicao === 3) clsPos = 'pos-3';
+
+    const corBarra = item.percentual >= 80 ? '#00897B' : item.percentual >= 50 ? '#0288D1' : '#E53935';
+
+    return `
+    <div class="ranking-item">
+      <div class="ranking-posicao ${clsPos}">${item.posicao}</div>
+      <div class="ranking-setor" title="${escHtml(item.setor)}">${escHtml(item.setor)}</div>
+      <div class="ranking-meta">${item.concluidas}/${item.total}</div>
+      <div class="ranking-barra-wrap">
+        <div class="ranking-perc-label">${item.percentual}%</div>
+        <div class="ranking-barra-bg">
+          <div class="ranking-barra-fill" style="width:${item.percentual}%; background:${corBarra}"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderizarTimeline(lista) {
+  const el = document.getElementById('timelineLista');
+
+  if (!lista || lista.length === 0) {
+    el.innerHTML = '<div class="tabela-vazia"><i class="bi bi-clock-history"></i>Nenhuma ação registrada</div>';
+    return;
+  }
+
+  el.innerHTML = lista.map(a => {
+    const linkBtn = a.link && a.link.trim() !== '' && !a.link.toLowerCase().includes('erro')
+      ? `<a href="${escHtml(a.link)}" target="_blank" class="timeline-link"><i class="bi bi-file-earmark-text"></i> Ver Documento</a>`
+      : '';
+
+    return `
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-data">
+        <i class="bi bi-calendar-event"></i> ${escHtml(a.data || 'Sem data')}
+        <span class="ms-2 badge-tipo">${escHtml(a.idAcordao)}</span>
+      </div>f
+      <div class="timeline-descricao">${escHtml(a.descricao || '—')}</div>
+      ${linkBtn}
+    </div>`;
+  }).join('');
+}
+
+function renderizarResumo(linhas) {
+  const el = document.getElementById('resumoLista');
+  if (!linhas || linhas.length === 0) {
+    el.innerHTML = '<li>Sem dados disponíveis para o resumo.</li>';
+    return;
+  }
+  el.innerHTML = linhas.map(l => `<li>${l}</li>`).join('');
+}
+
+function exportarRelatorio() { window.print(); }
+
+function escHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function mostrarLoading(vis) {
+  document.getElementById('loadingOverlay').classList.toggle('hidden', !vis);
+}
+
+function mostrarToast(msg, tipo) {
+  const area = document.getElementById('toastArea');
+  const t = document.createElement('div');
+  t.className = 'toast-item ' + (tipo || '');
+  t.innerHTML = (tipo === 'erro' ? '<i class="bi bi-x-circle-fill"></i>' : '<i class="bi bi-check-circle-fill"></i>') + ' ' + msg;
+  area.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+</script>
+
+</body>
+</html>
