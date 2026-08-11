@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento de Acórdão</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+      body { padding: 20px; background-color: #f4f6f9; font-size: 0.9rem; }
+      .container-principal { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+      .badge-status { font-size: 0.85em; padding: 5px 8px; }
+      .historico-box { background: #f8f9fa; border-left: 3px solid #0d6efd; padding: 12px; margin-top: 8px; font-size: 0.85rem; border-radius: 4px; }
+      .loader { display: none; margin-left: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="container-principal">
+      <h3 class="mb-4 text-primary"><i class="bi bi-shield-check"></i> Acompanhamento das determinações constantes dos Acórdãos e Decisões</h3>
+      
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+          <thead class="table-dark">
+            <tr>
+              <th style="width: 5%;">ID</th>
+              <th style="width: 10%;">Tipo</th>
+              <th style="width: 25%;">Descrição do Item</th>
+              <th style="width: 10%;">Prazo/Data</th>
+              <th style="width: 15%;">Status / Setor</th>
+              <th style="width: 25%;">Histórico de Ações</th>
+              <th style="width: 10%;">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-corpo">
+            <tr><td colspan="7" class="text-center py-4">A carregar dados do sistema...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Modal Registrar Ação -->
+    <div class="modal fade" id="modalAcao" tabindex="-1" data-bs-backdrop="static">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title">Registrar Ação / Diligência</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info py-2">
+              <strong>Vínculo:</strong> <span id="labelItemVinculado"></span>
+            </div>
+
+            <form id="formAcao" onsubmit="event.preventDefault();">
+              <input type="hidden" id="inputIdAcordao">
+              
+              <div class="row mb-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Atualizar Status</label>
+                  <select class="form-select" id="inputStatus">
+                    <option value="Não Iniciado">Não Iniciado</option>
+                    <option value="Em Andamento">Em Andamento</option>
+                    <option value="Concluído">Concluído</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Setor Responsável Atual</label>
+                  <input type="text" class="form-control" id="inputSetor">
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Descrição da Ação Tomada</label>
+                <textarea class="form-control" id="inputDescricaoAcao" rows="3" required></textarea>
+              </div>
+
+              <hr>
+              <h6 class="fw-bold mb-3"><i class="bi bi-paperclip"></i> Anexar Comprovante</h6>
+              
+              <div class="row mb-3">
+                <div class="col-md-12 mb-2">
+                  <label class="form-label">Opção 1: Fazer Upload do Computador para o Drive</label>
+                  <input class="form-control" type="file" id="arquivoUpload">
+                </div>
+                <div class="col-md-12 mt-2">
+                  <label class="form-label">Opção 2: Colar Link Externo</label>
+                  <input type="text" class="form-control" id="inputLinkExterno" placeholder="https://...">
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-success" id="btnSalvar" onclick="processarEnvio()">
+              Salvar Ação <div class="spinner-border spinner-border-sm text-light loader" id="spinLoader" role="status"></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Editar Ação -->
+    <div class="modal fade" id="modalEditarAcao" tabindex="-1" data-bs-backdrop="static">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header bg-warning text-dark">
+            <h5 class="modal-title"><i class="bi bi-pencil-square"></i> Editar Ação Lançada</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <form id="formEditarAcao" onsubmit="event.preventDefault();">
+              <input type="hidden" id="inputIdAcaoEditar">
+              
+              <div class="mb-3">
+                <label class="form-label fw-bold">Editar Descrição</label>
+                <textarea class="form-control" id="inputDescricaoAcaoEditar" rows="4" required></textarea>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-bold">Alterar Link Externo (Opcional)</label>
+                <input type="text" class="form-control" id="inputLinkExternoEditar" placeholder="Substituir link existente...">
+                <small class="text-muted">Deixe em branco para manter o anexo/link atual.</small>
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-warning text-dark fw-bold" id="btnSalvarEdicao" onclick="processarEdicao()">
+              Atualizar <div class="spinner-border spinner-border-sm text-dark loader" id="spinLoaderEdicao" role="status"></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // COLE SUA URL DE IMPLANTAÇÃO GERADA NO GOOGLE APPS SCRIPT AQUI ABAIXO:
+      const API_URL = "https://script.google.com/macros/s/AKfycbyi5MU4iu91f8P6CDYJ3xAW5PTwjYzW-JV7OpPkOyreuvx95vXEomhjLTfXeJBkQ0Fb/exec";
+
+      let modalInstancia;
+      let modalEditarInstancia;
+      
+      window.onload = function() {
+        modalInstancia = new bootstrap.Modal(document.getElementById('modalAcao'));
+        modalEditarInstancia = new bootstrap.Modal(document.getElementById('modalEditarAcao'));
+        carregarTabela();
+      };
+
+      // 1. CARREGAR DADOS VIA FETCH (GET)
+      function carregarTabela() {
+        document.getElementById('tabela-corpo').innerHTML = '<tr><td colspan="7" class="text-center py-4">Sincronizando com a base de dados...</td></tr>';
+        
+        fetch(`${API_URL}?acao=obterAcoes`)
+          .then(resposta => resposta.json())
+          .then(res => {
+            if (res.sucesso) {
+              montarTabela(res.dados);
+            } else {
+              alert("Erro ao buscar dados: " + res.erro);
+            }
+          })
+          .catch(erro => {
+            console.error(erro);
+            alert("Erro de conexão ao carregar a tabela.");
+          });
+      }
+
+      function definirCorStatus(status) {
+        if (status === 'Concluído') return 'bg-success';
+        if (status === 'Em Andamento') return 'bg-info text-dark';
+        return 'bg-warning text-dark';
+      }
+
+      function montarTabela(itens) {
+        let tbody = document.getElementById('tabela-corpo');
+        tbody.innerHTML = '';
+        
+        if (!itens || itens.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Nenhum registro encontrado.</td></tr>';
+          return;
+        }
+
+        itens.forEach(item => {
+          let tr = document.createElement('tr');
+          let corStatus = definirCorStatus(item.status);
+          
+          let htmlHistorico = '';
+          if (item.acoes && item.acoes.length > 0) {
+            item.acoes.forEach(a => {
+              let linkBtn = a.link && a.link !== "" && !a.link.includes("Erro") 
+                ? `<a href="${a.link}" target="_blank" class="badge bg-secondary text-decoration-none mt-2"><i class="bi bi-file-earmark-text"></i> Ver Anexo</a>` 
+                : '';
+              
+              let descEscapada = a.descricao ? a.descricao.replace(/"/g, '&quot;') : '';
+              
+              let btnEditar = `<button class="btn btn-warning btn-sm py-0 px-2 ms-2" data-id="${a.idAcao}" data-desc="${descEscapada}" onclick="abrirModalEdicao(this)"><i class="bi bi-pencil"></i> Editar</button>`;
+
+              htmlHistorico += `
+                <div class="historico-box position-relative">
+                  <div class="mb-1">
+                    <strong><i class="bi bi-calendar-event"></i> ${a.data || 'Sem data'}</strong> 
+                    ${btnEditar}
+                  </div>
+                  <div class="text-dark">${a.descricao}</div>
+                  ${linkBtn}
+                </div>`;
+            });
+          } else {
+            htmlHistorico = '<span class="text-muted fst-italic">Nenhuma ação.</span>';
+          }
+
+          tr.innerHTML = `
+            <td class="fw-bold">${item.id}</td>
+            <td><span class="badge bg-secondary">${item.tipo}</span></td>
+            <td>${item.descricao}</td>
+            <td>
+              <small><strong>Prazo:</strong> ${item.prazo ? item.prazo + ' d' : '-'}</small><br>
+              <small><strong>Fim:</strong> ${item.dataFinal || '-'}</small>
+            </td>
+            <td>
+              <span class="badge ${corStatus} badge-status mb-1">${item.status}</span><br>
+              <small class="text-muted"><i class="bi bi-building"></i> ${item.setor || 'Não definido'}</small>
+            </td>
+            <td>${htmlHistorico}</td>
+            <td>
+              <button class='btn btn-sm btn-primary w-100 fw-bold' onclick='abrirModal("${item.id}", "${item.tipo}", "${item.status}", "${item.setor}")'>
+                + Lançar Ação
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function abrirModal(id, tipo, status, setor) {
+        document.getElementById('formAcao').reset();
+        document.getElementById('inputIdAcordao').value = id;
+        document.getElementById('labelItemVinculado').innerText = `${tipo} (ID: ${id})`;
+        document.getElementById('inputStatus').value = status;
+        document.getElementById('inputSetor').value = (setor && setor !== "undefined") ? setor : "";
+        document.getElementById('btnSalvar').disabled = false;
+        document.getElementById('spinLoader').style.display = 'none';
+        modalInstancia.show();
+      }
+
+      function abrirModalEdicao(btnElement) {
+        document.getElementById('formEditarAcao').reset();
+        document.getElementById('inputIdAcaoEditar').value = btnElement.getAttribute('data-id');
+        document.getElementById('inputDescricaoAcaoEditar').value = btnElement.getAttribute('data-desc');
+        document.getElementById('btnSalvarEdicao').disabled = false;
+        document.getElementById('spinLoaderEdicao').style.display = 'none';
+        modalEditarInstancia.show();
+      }
+
+      // Função auxiliar para converter arquivo em Array de Bytes no JS do navegador
+      function lerArquivoComoBytes(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(Array.from(new Uint8Array(reader.result)));
+          reader.onerror = error => reject(error);
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      // 2. ENVIAR NOVA AÇÃO VIA FETCH (POST)
+      async function processarEnvio() {
+        const dados = {
+          acao: 'registrarNovaAcao',
+          idAcordao: document.getElementById('inputIdAcordao').value,
+          status: document.getElementById('inputStatus').value,
+          setor: document.getElementById('inputSetor').value,
+          descricaoAcao: document.getElementById('inputDescricaoAcao').value,
+          linkExterno: document.getElementById('inputLinkExterno').value,
+          bytes: null,
+          fileName: null,
+          mimeType: null
+        };
+
+        if (!dados.descricaoAcao) return alert("A descrição é obrigatória.");
+
+        let btn = document.getElementById('btnSalvar');
+        let spin = document.getElementById('spinLoader');
+        btn.disabled = true; spin.style.display = 'inline-block';
+
+        const fileInput = document.getElementById('arquivoUpload');
+        const file = fileInput.files[0];
+
+        try {
+          if (file) {
+            dados.bytes = await lerArquivoComoBytes(file);
+            dados.fileName = file.name;
+            dados.mimeType = file.type;
+          }
+
+          // Usa 'text/plain' para evitar pré-flight CORS (OPTIONS) do navegador com o Apps Script
+          const resposta = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(dados)
+          });
+
+          const res = await resposta.json();
+
+          if (res.sucesso) {
+            modalInstancia.hide();
+            carregarTabela();
+          } else {
+            alert("Erro ao salvar: " + res.erro);
+          }
+        } catch (erro) {
+          console.error(erro);
+          alert("Falha na requisição de salvamento.");
+        } finally {
+          btn.disabled = false;
+          spin.style.display = 'none';
+        }
+      }
+
+      // 3. EDITAR AÇÃO VIA FETCH (GET com parâmetros)
+      function processarEdicao() {
+        const idAcao = document.getElementById('inputIdAcaoEditar').value;
+        const descricao = document.getElementById('inputDescricaoAcaoEditar').value;
+        const link = document.getElementById('inputLinkExternoEditar').value;
+        
+        if (!descricao) return alert("A descrição não pode ficar vazia.");
+
+        let btn = document.getElementById('btnSalvarEdicao');
+        let spin = document.getElementById('spinLoaderEdicao');
+        btn.disabled = true; spin.style.display = 'inline-block';
+
+        const params = new URLSearchParams({
+          acao: 'editarAcao',
+          idAcaoEditar: idAcao,
+          descricaoAcaoEditar: descricao,
+          linkExternoEditar: link
+        });
+
+        fetch(`${API_URL}?${params.toString()}`)
+          .then(resposta => resposta.json())
+          .then(res => {
+            if (res.sucesso) {
+              modalEditarInstancia.hide();
+              carregarTabela();
+            } else {
+              alert("Erro ao editar: " + res.erro);
+            }
+          })
+          .catch(erro => {
+            console.error(erro);
+            alert("Erro de conexão ao salvar edição.");
+          })
+          .finally(() => {
+            btn.disabled = false;
+            spin.style.display = 'none';
+          });
+      }
+    </script>
+  </body>
+</html>
